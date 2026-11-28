@@ -1,0 +1,13 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أكاديمية كود | كورسات برمجة بالعربي</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">&lt;/&gt; أكاديمية كود</div><nav><a href="index.html">الكورسات</a><a href="my.html">كورساتي</a></nav></header>
+<section class="hero"><h1>اتعلم البرمجة من الصفر</h1><p>كورسات برمجة بالعربي، اشتري بفودافون كاش أو إنستاباي، وابدأ تذاكر بعد تأكيد الدفع.</p><a class="btn" href="#courses">شوف الكورسات</a></section>
+<div class="grid" id="courses"><p>جاري التحميل...</p></div>
+<footer>© أكاديمية كود</footer>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+api("listCourses").then(r=>{const g=document.getElementById("courses");
+ if(!r.ok||!r.courses.length){g.innerHTML="<p>لا توجد كورسات حالياً.</p>";return}
+ g.innerHTML=r.courses.map(c=>`<div class="card"><h3>${esc(c.title)}</h3><p>${esc(c.description)}</p><p>${c.lessons} دروس</p><div class="price">${esc(c.price)} ج.م</div><br><a class="btn" href="course.html?id=${encodeURIComponent(c.id)}">التفاصيل والشراء</a></div>`).join("")
+}).catch(()=>{document.getElementById("courses").innerHTML="<p>تعذر الاتصال بالخادم.</p>"});
+</script></body></html>
