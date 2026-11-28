@@ -1,0 +1,15 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كورساتي</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">&lt;/&gt; أكاديمية كود</div><nav><a href="index.html">الكورسات</a></nav></header>
+<div class="wrap"><div class="card"><h3>ادخل على كورسك</h3><label>كود الطلب</label><input id="oid" dir="ltr"><label>رقم الموبايل</label><input id="phone" inputmode="tel">
+<button class="btn" id="go">دخول</button><div id="res"></div></div></div>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+const saved=Object.keys(localStorage).filter(k=>k.startsWith("order_"))[0];
+if(saved){const s=JSON.parse(localStorage[saved]);oid.value=s.orderId;phone.value=s.phone}
+go.onclick=async()=>{const r=await api("orderStatus",{orderId:oid.value.trim(),phone:phone.value.trim()});
+ if(!r.ok){show(res,esc(r.error),"err");return}
+ if(r.status==="pending"){show(res,"طلبك قيد المراجعة. ارجع بعد شوية.","info");return}
+ if(r.status==="rejected"){show(res,"الدفع اترفض: "+esc(r.note||"كلم الدعم"),"err");return}
+ sessionStorage.setItem("sess",JSON.stringify({orderId:oid.value.trim(),token:r.token}));location.href="learn.html"};
+</script></body></html>
