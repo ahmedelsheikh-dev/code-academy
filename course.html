@@ -1,0 +1,26 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>شراء كورس</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">&lt;/&gt; أكاديمية كود</div><nav><a href="index.html">الكورسات</a><a href="my.html">كورساتي</a></nav></header>
+<div class="wrap"><div id="info"></div>
+<div class="card" id="buy" style="display:none"><h3>خطوات الدفع</h3>
+<ol><li>حوّل المبلغ على <b>فودافون كاش</b>: <b id="vc"></b> أو <b>إنستاباي</b>: <b id="ip"></b></li><li>اكتب بياناتك ورقم العملية (Reference) هنا</li><li>هنراجع الدفع وهيوصلك كود الدخول، تابع حالة طلبك من صفحة "كورساتي"</li></ol>
+<label>الاسم بالكامل</label><input id="name"><label>رقم موبايلك</label><input id="phone" inputmode="tel">
+<label>طريقة الدفع</label><select id="method"><option value="vodafone_cash">فودافون كاش</option><option value="instapay">إنستاباي</option></select>
+<label>رقم عملية التحويل</label><input id="ref"><label>الرقم اللي حولت منه (اختياري)</label><input id="from">
+<button class="btn" id="go">أكّد الشراء</button><div id="res"></div></div></div>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+const id=new URLSearchParams(location.search).get("id");let course;
+document.getElementById("vc").textContent=C.VODAFONE_CASH;document.getElementById("ip").textContent=C.INSTAPAY;
+api("listCourses").then(r=>{course=(r.courses||[]).find(c=>c.id===id);const i=document.getElementById("info");
+ if(!course){i.innerHTML="<p>الكورس مش موجود.</p>";return}
+ i.innerHTML=`<h1>${esc(course.title)}</h1><p>${esc(course.description)}</p><p>${course.lessons} دروس</p><div class="price">${esc(course.price)} ج.م</div><br>`;
+ document.getElementById("buy").style.display="block"});
+document.getElementById("go").onclick=async()=>{const b=document.getElementById("go"),res=document.getElementById("res");
+ const d={courseId:id,name:name.value.trim(),phone:phone.value.trim(),method:method.value,reference:ref.value.trim(),fromNumber:from.value.trim()};
+ if(!d.name||!/^\d{10,15}$/.test(d.phone)||d.reference.length<4){show(res,"اكمل البيانات صح (الموبايل أرقام فقط)","err");return}
+ b.disabled=true;const r=await api("createOrder",d);b.disabled=false;
+ if(!r.ok){show(res,esc(r.error||"حصل خطأ"),"err");return}
+ localStorage.setItem("order_"+r.orderId,JSON.stringify({orderId:r.orderId,phone:d.phone}));
+ show(res,`تم استلام طلبك. كود طلبك: <b>${r.orderId}</b> احتفظ بيه. هنراجع الدفع وتفتح الكورس من <a href="my.html">كورساتي</a>.`,"ok")};
+</script></body></html>
