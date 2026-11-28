@@ -1,0 +1,40 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>لوحة التحكم</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">لوحة التحكم</div><nav id="nav" style="display:none"><a href="#" data-t="orders">الطلبات</a><a href="#" data-t="courses">الكورسات</a><a href="#" data-t="grant">منح وصول</a><a href="#" id="out">خروج</a></nav></header>
+<div class="wrap" style="max-width:1000px">
+<div class="card" id="login"><h3>دخول الأدمن</h3><input type="password" id="pw" placeholder="كلمة سر الأدمن"><button class="btn" id="lg">دخول</button><div id="lres"></div></div>
+<div id="app" style="display:none">
+ <div id="t_orders"><h2>الطلبات</h2><button class="btn sec" id="ref">تحديث</button><div style="overflow:auto"><table id="otbl"></table></div></div>
+ <div id="t_courses" style="display:none"><h2>الكورسات</h2><div id="clist"></div><div class="card"><h3 id="ctitle">كورس جديد</h3>
+  <input id="c_id" placeholder="المعرف (إنجليزي، مثال html-basics)" dir="ltr"><input id="c_title" placeholder="العنوان"><textarea id="c_desc" rows="2" placeholder="الوصف"></textarea>
+  <input id="c_price" type="number" placeholder="السعر بالجنيه"><label>الدروس (JSON: [{"title":"..","html":".."}])</label><textarea id="c_lessons" rows="10" dir="ltr"></textarea>
+  <label><input type="checkbox" id="c_active" checked style="width:auto"> ظاهر للبيع</label><br><button class="btn" id="csave">حفظ</button> <div id="cres"></div></div></div>
+ <div id="t_grant" style="display:none"><h2>منح وصول يدوي</h2><div class="card"><select id="g_course"></select><input id="g_name" placeholder="اسم الطالب"><input id="g_phone" placeholder="رقم الموبايل"><button class="btn" id="gsave">امنح الوصول</button><div id="gres"></div></div></div>
+</div></div>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+let PW=sessionStorage.getItem("apw")||"";let courses=[];
+const A=(a,d={})=>api(a,{...d,adminPassword:PW});
+function tab(t){["orders","courses","grant"].forEach(x=>document.getElementById("t_"+x).style.display=x===t?"block":"none");if(t==="orders")loadOrders();if(t==="courses"||t==="grant")loadCourses()}
+async function enter(){const r=await A("adminListOrders");if(!r.ok){PW="";sessionStorage.removeItem("apw");show(lres,esc(r.error||"خطأ"),"err");return}
+ login.style.display="none";app.style.display="block";nav.style.display="block";render(r.orders)}
+lg.onclick=()=>{PW=pw.value;sessionStorage.setItem("apw",PW);enter()};
+out.onclick=e=>{e.preventDefault();sessionStorage.clear();location.reload()};
+nav.onclick=e=>{if(e.target.dataset.t){e.preventDefault();tab(e.target.dataset.t)}};
+async function loadOrders(){const r=await A("adminListOrders");if(r.ok)render(r.orders)}ref.onclick=loadOrders;
+function render(o){otbl.innerHTML="<tr><th>الطلب</th><th>الوقت</th><th>الطالب</th><th>الكورس</th><th>الدفع</th><th>رقم العملية</th><th>الحالة</th><th></th></tr>"+
+ o.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.createdAt)}</td><td>${esc(x.name)}<br>${esc(x.phone)}</td><td>${esc(x.courseTitle)}<br>${esc(x.price)} ج</td><td>${esc(x.method)}</td><td>${esc(x.reference)}<br><small>${esc(x.fromNumber)}</small></td><td><span class="tag ${x.status}">${x.status}</span></td><td>${x.status!=="approved"?`<button class="btn" data-a="approve" data-id="${x.id}">قبول</button>`:""} ${x.status!=="rejected"?`<button class="btn bad" data-a="reject" data-id="${x.id}">رفض</button>`:""}</td></tr>`).join("")}
+otbl.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;let note="";if(a==="reject")note=prompt("سبب الرفض؟")||"";
+ const r=await A("adminSetStatus",{orderId:e.target.dataset.id,status:a==="approve"?"approved":"rejected",note});if(!r.ok)alert(r.error);loadOrders()};
+async function loadCourses(){const r=await A("adminListCourses");if(!r.ok)return;courses=r.courses;
+ clist.innerHTML=courses.map(c=>`<div class="card" style="margin-bottom:10px">${esc(c.title)} - ${esc(c.price)} ج - ${c.active?"ظاهر":"مخفي"} <button class="btn sec" data-e="${esc(c.id)}">تعديل</button> <button class="btn bad" data-d="${esc(c.id)}">حذف</button></div>`).join("");
+ g_course.innerHTML=courses.map(c=>`<option value="${esc(c.id)}">${esc(c.title)}</option>`).join("")}
+clist.onclick=async e=>{if(e.target.dataset.e){const c=courses.find(x=>x.id===e.target.dataset.e);c_id.value=c.id;c_title.value=c.title;c_desc.value=c.description;c_price.value=c.price;c_lessons.value=c.lessons;c_active.checked=c.active;scrollTo(0,document.body.scrollHeight)}
+ if(e.target.dataset.d&&confirm("حذف الكورس؟")){await A("adminDeleteCourse",{id:e.target.dataset.d});loadCourses()}};
+csave.onclick=async()=>{try{JSON.parse(c_lessons.value||"[]")}catch(_){show(cres,"JSON الدروس غلط","err");return}
+ const r=await A("adminSaveCourse",{id:c_id.value.trim(),title:c_title.value,description:c_desc.value,price:+c_price.value,lessons:c_lessons.value||"[]",active:c_active.checked});
+ show(cres,r.ok?"اتحفظ":esc(r.error),r.ok?"ok":"err");loadCourses()};
+gsave.onclick=async()=>{const r=await A("adminGrant",{courseId:g_course.value,name:g_name.value,phone:g_phone.value});
+ show(gres,r.ok?`تم. كود الطلب: ${esc(r.orderId)}`:esc(r.error),r.ok?"ok":"err")};
+if(PW)enter();
+</script></body></html>
