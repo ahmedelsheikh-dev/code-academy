@@ -1,0 +1,28 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>الكورس</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">&lt;/&gt; أكاديمية كود</div><nav><a href="my.html">خروج</a></nav></header>
+<div class="wrap" style="max-width:980px"><h1 id="title"></h1>
+<div style="display:grid;grid-template-columns:220px 1fr;gap:16px" id="layout"><div class="lessons card" id="menu"></div>
+<div id="viewer"><div id="wm"></div><div id="content"></div></div></div>
+<p style="color:#94a3b8;font-size:.8rem">المحتوى محمي ومسجل باسمك. أي تسريب هيتتبع لحسابك.</p></div>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+const s=JSON.parse(sessionStorage.getItem("sess")||"null");if(!s)location.href="my.html";
+let data;
+function mark(name,phone){const w=document.getElementById("wm");w.innerHTML="";const t=name+" - "+phone;
+ for(let y=-50;y<1600;y+=90)for(let x=-100;x<1400;x+=300){const e=document.createElement("span");e.textContent=t;e.style.top=y+"px";e.style.left=x+"px";w.appendChild(e)}}
+function open(i){const l=data.lessons[i];document.getElementById("content").innerHTML="<h2>"+esc(l.title)+"</h2>"+l.html;mark(data.buyer.name,data.buyer.phone)}
+api("getContent",s).then(r=>{if(!r.ok){alert(r.error);location.href="my.html";return}
+ data=r;title.textContent=r.title;
+ menu.innerHTML=r.lessons.map((l,i)=>`<button class="btn sec" data-i="${i}">${i+1}. ${esc(l.title)}</button>`).join("");
+ menu.onclick=e=>{const i=e.target.dataset.i;if(i!==undefined)open(+i)};open(0)});
+// deterrence: not real security
+const stop=e=>e.preventDefault();
+["contextmenu","copy","cut","dragstart","selectstart"].forEach(t=>document.addEventListener(t,stop));
+document.addEventListener("keydown",e=>{const k=e.key.toLowerCase();
+ if(e.key==="F12"||e.key==="PrintScreen"||((e.ctrlKey||e.metaKey)&&["s","p","u","c","a"].includes(k))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&["i","j","c","s"].includes(k))){e.preventDefault();
+  if(e.key==="PrintScreen"){try{navigator.clipboard.writeText("")}catch(_){}}return false}});
+document.addEventListener("keyup",e=>{if(e.key==="PrintScreen"){try{navigator.clipboard.writeText("محمي")}catch(_){}document.body.classList.add("blurred");setTimeout(()=>document.body.classList.remove("blurred"),2500)}});
+document.addEventListener("visibilitychange",()=>document.body.classList.toggle("blurred",document.hidden));
+window.addEventListener("blur",()=>document.body.classList.add("blurred"));window.addEventListener("focus",()=>document.body.classList.remove("blurred"));
+</script></body></html>
