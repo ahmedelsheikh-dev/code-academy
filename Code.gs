@@ -85,6 +85,7 @@ function pollTelegram() {
     if (String(cb.from.id) !== String(P.getProperty('TG_CHAT_ID'))) return; // admin only
     var p = cb.data.split(':'), st = p[0] === 'a' ? 'approved' : 'rejected';
     var res = setStatus_(p[1], st, '');
+    if (res.ok) tg_((st === 'approved' ? '✅ تم قبول الطلب ' : '❌ تم رفض الطلب ') + p[1] + (st === 'approved' ? '\nالطالب يقدر يفتح الكورس دلوقتي.' : ''));
     UrlFetchApp.fetch('https://api.telegram.org/bot' + t + '/answerCallbackQuery', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ callback_query_id: cb.id, text: res.ok ? (st === 'approved' ? 'تم القبول' : 'تم الرفض') : res.error }), muteHttpExceptions: true });
     if (cb.message) UrlFetchApp.fetch('https://api.telegram.org/bot' + t + '/editMessageReplyMarkup', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ chat_id: cb.message.chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }), muteHttpExceptions: true });
   });
